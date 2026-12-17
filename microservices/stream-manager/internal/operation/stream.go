@@ -15,13 +15,13 @@ import (
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/stream"
 )
 
-type StreamCreate struct {
+type CreateStreamInput struct {
 	SensorID     string `json:"sensor_id"`
 	SourceURI    string `json:"source_uri"`
 	BufferLength *int   `json:"buffer_length"`
 }
 
-type StreamBufferUpdate struct {
+type UpdateBufferInput struct {
 	BufferLength *int `json:"buffer_length"`
 }
 
@@ -63,7 +63,7 @@ type Streams struct {
 	Buffers stream.Bufferer
 }
 
-func (s Streams) Create(ctx context.Context, in StreamCreate) (StreamView, error) {
+func (s Streams) Create(ctx context.Context, in CreateStreamInput) (StreamView, error) {
 	if err := in.validate(); err != nil {
 		return StreamView{}, InvalidRequest(err)
 	}
@@ -71,11 +71,11 @@ func (s Streams) Create(ctx context.Context, in StreamCreate) (StreamView, error
 	if in.BufferLength != nil {
 		bufferLength = time.Duration(*in.BufferLength) * time.Second
 	}
-	id, err := s.Buffers.CreateBuffer(ctx, in.SourceURI, in.SensorID, bufferLength)
+	streamID, err := s.Buffers.CreateBuffer(ctx, in.SourceURI, in.SensorID, bufferLength)
 	if err != nil {
 		return StreamView{}, fromStreamError(err)
 	}
-	sb, err := s.Buffers.GetStream(ctx, id)
+	sb, err := s.Buffers.GetStream(ctx, streamID)
 	if err != nil {
 		return StreamView{}, fromStreamError(err)
 	}
@@ -120,7 +120,7 @@ func (s Streams) Delete(ctx context.Context, streamID string) (Deletion, error) 
 	return Deletion{Resource: "stream", ID: streamID, Deleted: true}, nil
 }
 
-func (s Streams) UpdateBuffer(ctx context.Context, streamID string, in StreamBufferUpdate) (StreamView, error) {
+func (s Streams) UpdateBuffer(ctx context.Context, streamID string, in UpdateBufferInput) (StreamView, error) {
 	if CheckID("stream_id", streamID) != nil {
 		return StreamView{}, fromStreamError(stream.ErrStreamNotFound)
 	}
@@ -180,11 +180,11 @@ func optionalTime(t time.Time) *time.Time {
 	if t.IsZero() {
 		return nil
 	}
-	u := t.UTC()
-	return &u
+	utc := t.UTC()
+	return &utc
 }
 
-func (in StreamCreate) validate() error {
+func (in CreateStreamInput) validate() error {
 	if err := CheckID("sensor_id", in.SensorID); err != nil {
 		return err
 	}
@@ -197,7 +197,7 @@ func (in StreamCreate) validate() error {
 	return nil
 }
 
-func (in StreamBufferUpdate) validate() error {
+func (in UpdateBufferInput) validate() error {
 	if in.BufferLength == nil {
 		return errors.New("buffer_length is required")
 	}

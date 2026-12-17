@@ -12,12 +12,12 @@ import (
 
 func TestStreamsRejectMalformedID(t *testing.T) {
 	streams := Streams{} // a nil Bufferer panics if the ID check is skipped
-	length := 60
+	bufferLength := 60
 	for name, call := range map[string]func(id string) error{
 		"get":    func(id string) error { _, err := streams.Get(context.Background(), id); return err },
 		"delete": func(id string) error { _, err := streams.Delete(context.Background(), id); return err },
 		"update buffer": func(id string) error {
-			_, err := streams.UpdateBuffer(context.Background(), id, StreamBufferUpdate{BufferLength: &length})
+			_, err := streams.UpdateBuffer(context.Background(), id, UpdateBufferInput{BufferLength: &bufferLength})
 			return err
 		},
 	} {

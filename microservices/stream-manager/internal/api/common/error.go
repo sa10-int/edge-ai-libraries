@@ -29,6 +29,6 @@ func WriteOperationError(c *gin.Context, err error) {
 }
 
 func WriteInternalError(c *gin.Context) {
-	internal := operation.InternalError()
-	c.AbortWithStatusJSON(internal.Status, internal)
+	internalErr := operation.InternalError()
+	c.AbortWithStatusJSON(internalErr.Status, internalErr)
 }

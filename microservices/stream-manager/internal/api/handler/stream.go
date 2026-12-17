@@ -19,7 +19,7 @@ type StreamHandler struct {
 
 // Create handles POST /streams.
 func (h StreamHandler) Create(c *gin.Context) {
-	var in operation.StreamCreate
+	var in operation.CreateStreamInput
 	if err := common.DecodeJSON(c, &in); err != nil {
 		common.WriteError(c, http.StatusBadRequest, "invalid_request", err.Error())
 		return
@@ -65,7 +65,7 @@ func (h StreamHandler) Delete(c *gin.Context) {
 
 // UpdateBuffer handles PUT /streams/{stream-id}/buffer.
 func (h StreamHandler) UpdateBuffer(c *gin.Context) {
-	var in operation.StreamBufferUpdate
+	var in operation.UpdateBufferInput
 	if err := common.DecodeJSON(c, &in); err != nil {
 		common.WriteError(c, http.StatusBadRequest, "invalid_request", err.Error())
 		return
