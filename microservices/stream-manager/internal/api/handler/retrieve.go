@@ -17,6 +17,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api/common"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/retrieve"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/storage"
 )
@@ -31,7 +32,7 @@ type RetrieveHandler struct {
 }
 
 func (h RetrieveHandler) Frame(c *gin.Context) {
-	ts, err := common.ParseTimestamp("timestamp", c.Query("timestamp"))
+	ts, err := operation.ParseTimestamp("timestamp", c.Query("timestamp"))
 	if err != nil {
 		common.WriteError(c, http.StatusBadRequest, "invalid_timestamp", err.Error())
 		return
@@ -68,7 +69,7 @@ func (h RetrieveHandler) Frame(c *gin.Context) {
 }
 
 func (h RetrieveHandler) Clip(c *gin.Context) {
-	start, err := common.ParseTimestamp("start_ts", c.Query("start_ts"))
+	start, err := operation.ParseTimestamp("start_ts", c.Query("start_ts"))
 	if err != nil {
 		common.WriteError(c, http.StatusBadRequest, "invalid_timestamp", err.Error())
 		return

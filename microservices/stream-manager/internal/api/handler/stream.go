@@ -14,6 +14,7 @@ import (
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api/common"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/model"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/stream"
 )
 
@@ -215,14 +216,14 @@ func optionalTime(t time.Time) *time.Time {
 }
 
 func (r streamCreateRequest) validate() error {
-	if err := common.CheckID("sensor_id", r.SensorID); err != nil {
+	if err := operation.CheckID("sensor_id", r.SensorID); err != nil {
 		return err
 	}
-	if err := common.CheckSourceURI(r.SourceURI); err != nil {
+	if err := operation.CheckSourceURI(r.SourceURI); err != nil {
 		return err
 	}
 	if r.BufferLength != nil {
-		return common.CheckBufferLength(*r.BufferLength)
+		return operation.CheckBufferLength(*r.BufferLength)
 	}
 	return nil
 }
@@ -231,5 +232,5 @@ func (r streamUpdateBufferRequest) validate() error {
 	if r.BufferLength == nil {
 		return errors.New("buffer_length is required")
 	}
-	return common.CheckBufferLength(*r.BufferLength)
+	return operation.CheckBufferLength(*r.BufferLength)
 }
