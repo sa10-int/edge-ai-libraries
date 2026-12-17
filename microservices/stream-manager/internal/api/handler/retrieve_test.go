@@ -23,6 +23,7 @@ import (
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api/common"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/model"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/retrieve"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/storage"
 )
@@ -124,7 +125,7 @@ func get(router http.Handler, target, accept string) *httptest.ResponseRecorder 
 
 func errorCode(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
-	var body common.StreamManError
+	var body operation.StreamManError
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("error body %q: %v", rec.Body.String(), err)
 	}
