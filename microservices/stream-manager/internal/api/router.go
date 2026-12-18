@@ -34,7 +34,7 @@ func NewRouter(buffers stream.Bufferer, recordings *record.Service, retrievals r
 	streamRoutesWithID.DELETE("", streams.Delete)
 	streamRoutesWithID.PUT("/buffer", streams.UpdateBuffer)
 
-	records := handler.RecordHandler{Records: recordings}
+	records := handler.RecordHandler{Records: operation.Records{Recordings: recordings}}
 	recordRoutesWithID := v1.Group("/records/:recording-id", common.RequireID("recording-id", "recording_not_found", "recording not found"))
 
 	v1.POST("/records/start", records.Start)

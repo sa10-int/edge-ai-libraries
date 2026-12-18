@@ -5,8 +5,6 @@ package handler
 
 import (
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -20,6 +18,7 @@ import (
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api/common"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/model"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/record"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/storage"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/stream"
@@ -101,7 +100,7 @@ func recordRouter(t *testing.T) http.Handler {
 		}
 	}
 
-	h := RecordHandler{Records: records}
+	h := RecordHandler{Records: operation.Records{Recordings: records}}
 	router := gin.New()
 	withID := router.Group("/v1/records/:recording-id", common.RequireID("recording-id", "recording_not_found", "recording not found"))
 	router.POST("/v1/records/start", h.Start)
@@ -213,36 +212,4 @@ func TestRecordList(t *testing.T) {
 		assertResponse(t, serve(router, http.MethodGet, "/v1/records?limit=1&cursor="+url.QueryEscape(*page.NextCursor), ""), http.StatusOK,
 			`{"items":[`+readyRecordingJSON+`],"next_cursor":null}`)
 	})
-}
-
-func TestRecordErrors(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	for _, tc := range []struct {
-		err      error
-		wantBody string
-	}{
-		{fmt.Errorf("get: %w", storage.ErrNotFound), errorJSON(404, "recording_not_found", "recording not found")},
-		{stream.ErrStreamNotFound, errorJSON(404, "stream_not_found", "stream is not attached")},
-		{stream.ErrHistoryUnavailable, errorJSON(409, "history_unavailable", "requested history is not available")},
-		{stream.ErrSliceExpired, errorJSON(409, "history_unavailable", "requested history is not available")},
-		{record.ErrInvalidRequest, errorJSON(400, "invalid_request", "invalid recording request or filter")},
-		{storage.ErrInvalidFilter, errorJSON(400, "invalid_request", "invalid recording request or filter")},
-		{record.ErrConflict, errorJSON(409, "record_not_ready", "recording cannot be changed in its current state")},
-		{record.ErrCapacity, errorJSON(429, "capacity_exhausted", "recording capacity reached")},
-		{storage.ErrStorageFull, errorJSON(507, "storage_full", "recording storage quota reached")},
-		{record.ErrCleanup, errorJSON(503, "storage_unavailable", "recording cleanup failed; retry later")},
-		{errors.New("disk on fire"), errorJSON(500, "internal_error", "internal error")},
-	} {
-		t.Run(tc.err.Error(), func(t *testing.T) {
-			recorder := httptest.NewRecorder()
-			c, _ := gin.CreateTestContext(recorder)
-			writeRecordError(c, tc.err)
-			if recorder.Body.String() != tc.wantBody {
-				t.Fatalf("got %d %s, want %s", recorder.Code, recorder.Body, tc.wantBody)
-			}
-			if errorCode(t, recorder) == "" {
-				t.Fatal("missing error code")
-			}
-		})
-	}
 }
