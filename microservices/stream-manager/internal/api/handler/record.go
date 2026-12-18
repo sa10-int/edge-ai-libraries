@@ -14,6 +14,7 @@ import (
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api/common"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/model"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/record"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/storage"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/stream"
@@ -162,7 +163,7 @@ func (h RecordHandler) Delete(c *gin.Context) {
 		writeRecordError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, deletionResponse{Resource: "recording", ID: id, Deleted: true})
+	c.JSON(http.StatusOK, operation.DeletionResponse{Resource: "recording", ID: id, Deleted: true})
 }
 
 func writeRecordError(c *gin.Context, err error) {
@@ -220,13 +221,13 @@ func utcPtr(t *time.Time) *time.Time {
 // validate checks the request and returns the parsed start_ts, or the
 // error_code and reason for rejecting it.
 func (r *recordStartRequest) validate(now time.Time) (time.Time, string, error) {
-	if err := common.CheckID("stream_id", r.StreamID); err != nil {
+	if err := operation.CheckID("stream_id", r.StreamID); err != nil {
 		return time.Time{}, "invalid_selector", err
 	}
 	if r.StartTS == nil {
 		return time.Time{}, "invalid_request", errors.New("start_ts is required")
 	}
-	startTS, err := common.ParseTimestamp("start_ts", *r.StartTS)
+	startTS, err := operation.ParseTimestamp("start_ts", *r.StartTS)
 	if err != nil {
 		return time.Time{}, "invalid_timestamp", err
 	}
@@ -246,5 +247,12 @@ func (r *recordStartRequest) validate(now time.Time) (time.Time, string, error) 
 }
 
 func (r recordStopRequest) validate() error {
-	return common.CheckID("recording_id", r.RecordingID)
+	return operation.CheckID("recording_id", r.RecordingID)
+}
+
+func optionalString(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

@@ -7,6 +7,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 )
 
 const maxBodyBytes = 1 << 20 // Fancier 1 Megabyte
@@ -30,7 +32,7 @@ func BodyLimit() gin.HandlerFunc {
 // not a well-formed identifier.
 func RequireID(param, code, detail string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if CheckID(param, c.Param(param)) != nil {
+		if operation.CheckID(param, c.Param(param)) != nil {
 			WriteError(c, http.StatusNotFound, code, detail)
 			return
 		}
