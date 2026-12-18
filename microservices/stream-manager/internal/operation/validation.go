@@ -43,7 +43,7 @@ func CheckID(name, id string) error {
 	return nil
 }
 
-func ParseLimit(s string) (int, error) {
+func parseLimit(s string) (int, error) {
 	if s == "" {
 		return defaultLimit, nil
 	}
@@ -54,10 +54,10 @@ func ParseLimit(s string) (int, error) {
 	return n, nil
 }
 
-// ParseTimestamp accepts RFC 3339 UTC with a Z suffix and at most nine
+// parseTimestamp accepts RFC 3339 UTC with a Z suffix and at most nine
 // fractional digits, within the range of int64 nanoseconds since 1970.
 // Sample timestamp : 2026-06-15T14:12:00.123456789Z, 2026-06-15 14:12:00Z, 2026-06-15t14:12:00.123Z
-func ParseTimestamp(name, s string) (time.Time, error) {
+func parseTimestamp(name, s string) (time.Time, error) {
 	invalid := fmt.Errorf("%s must be an RFC 3339 UTC timestamp ending in Z with at most 9 fractional digits", name)
 	if !strings.HasSuffix(s, "Z") {
 		return time.Time{}, invalid
@@ -76,7 +76,7 @@ func ParseTimestamp(name, s string) (time.Time, error) {
 	return t.UTC(), nil
 }
 
-func CheckSourceURI(s string) error {
+func checkSourceURI(s string) error {
 	if s == "" {
 		return errors.New("source_uri is required")
 	}
@@ -93,9 +93,9 @@ func CheckSourceURI(s string) error {
 	return nil
 }
 
-// CheckBufferLength validates a length in whole seconds against the
+// checkBufferLength validates a length in whole seconds against the
 // configured bounds.
-func CheckBufferLength(seconds int) error {
+func checkBufferLength(seconds int) error {
 	minSeconds, maxSeconds := int(config.MinBufferLength/time.Second), int(config.MaxBufferLength/time.Second)
 	if seconds < minSeconds || seconds > maxSeconds {
 		return fmt.Errorf("buffer_length must be between %d and %d seconds", minSeconds, maxSeconds)
@@ -103,10 +103,10 @@ func CheckBufferLength(seconds int) error {
 	return nil
 }
 
-// ParseRecordingFilter reads the GET /records query and reports every invalid
+// parseRecordingFilter converts the query to a filter and reports every invalid
 // parameter together. The error_code is invalid_timestamp when only
 // timestamps are invalid, otherwise invalid_request.
-func ParseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
+func parseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
 	f := model.RecordingFilter{
 		SensorID: query.SensorID,
 		StreamID: query.StreamID,
@@ -129,7 +129,7 @@ func ParseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
 		if ts.value == "" {
 			continue
 		}
-		t, err := ParseTimestamp(ts.name, ts.value)
+		t, err := parseTimestamp(ts.name, ts.value)
 		if err != nil {
 			timestampErrs = append(timestampErrs, err)
 			continue
@@ -148,13 +148,13 @@ func ParseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
 			f.Metadata[k] = v
 		}
 	}
-	limit, err := ParseLimit(query.Limit)
+	limit, err := parseLimit(query.Limit)
 	if err != nil {
 		requestErrs = append(requestErrs, err)
 	}
 	f.Limit = limit
 	if len(requestErrs) > 0 {
-		return f, InvalidRequest(errors.Join(append(requestErrs, timestampErrs...)...))
+		return f, invalidRequest(errors.Join(append(requestErrs, timestampErrs...)...))
 	}
 	if len(timestampErrs) > 0 {
 		return f, badRequest("invalid_timestamp", errors.Join(timestampErrs...))

@@ -59,7 +59,7 @@ type RecordingPageResponse struct {
 	NextCursor *string             `json:"next_cursor"`
 }
 
-// RecordingQuery holds the raw GET /records filter values. Empty values are not applied.
+// RecordingQuery holds the raw recording filter values. Empty values are not applied.
 type RecordingQuery struct {
 	SensorID string
 	StreamID string
@@ -106,7 +106,7 @@ func (r Records) Start(ctx context.Context, req RecordStartRequest) (RecordStart
 // Stop reports accepted when the recording is still finalizing.
 func (r Records) Stop(ctx context.Context, req RecordStopRequest) (_ RecordingResponse, accepted bool, _ error) {
 	if err := req.validate(); err != nil {
-		return RecordingResponse{}, false, InvalidRequest(err)
+		return RecordingResponse{}, false, invalidRequest(err)
 	}
 	rec, accepted, err := r.Recordings.Stop(ctx, req.RecordingID)
 	if err != nil {
@@ -116,7 +116,7 @@ func (r Records) Stop(ctx context.Context, req RecordStopRequest) (_ RecordingRe
 }
 
 func (r Records) List(ctx context.Context, query RecordingQuery) (RecordingPageResponse, error) {
-	filter, err := ParseRecordingFilter(query)
+	filter, err := parseRecordingFilter(query)
 	if err != nil {
 		return RecordingPageResponse{}, err
 	}
@@ -221,7 +221,7 @@ func (r *RecordStartRequest) validate(now time.Time) (time.Time, string, error) 
 	if r.StartTS == nil {
 		return time.Time{}, "invalid_request", errors.New("start_ts is required")
 	}
-	startTS, err := ParseTimestamp("start_ts", *r.StartTS)
+	startTS, err := parseTimestamp("start_ts", *r.StartTS)
 	if err != nil {
 		return time.Time{}, "invalid_timestamp", err
 	}

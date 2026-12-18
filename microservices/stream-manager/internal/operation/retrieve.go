@@ -42,7 +42,7 @@ type Retrievals struct {
 
 // Frame extracts a frame. The result URL is relative to the server, for example /v1/media/<recording-id>/<file>.
 func (r Retrievals) Frame(ctx context.Context, req FrameRequest) (retrieve.Media, error) {
-	ts, err := req.validate()
+	ts, err := req.parse()
 	if err != nil {
 		return retrieve.Media{}, err
 	}
@@ -55,7 +55,7 @@ func (r Retrievals) Frame(ctx context.Context, req FrameRequest) (retrieve.Media
 
 // Clip cuts a clip. The result URL is relative to the server, for example /v1/media/<recording-id>/<file>.
 func (r Retrievals) Clip(ctx context.Context, req ClipRequest) (retrieve.Media, error) {
-	start, duration, err := req.validate()
+	start, duration, err := req.parse()
 	if err != nil {
 		return retrieve.Media{}, err
 	}
@@ -82,23 +82,23 @@ func (r Retrievals) OpenMedia(ctx context.Context, id, name string) (*os.File, r
 // Validate checks the request without extracting, so that a caller can reject
 // a bad request before other checks such as content negotiation.
 func (r FrameRequest) Validate() error {
-	_, err := r.validate()
+	_, err := r.parse()
 	return err
 }
 
-func (r FrameRequest) validate() (time.Time, error) {
+func (r FrameRequest) parse() (time.Time, error) {
 	if CheckID("recording_id", r.RecordingID) != nil {
 		return time.Time{}, fromRetrieveError(retrieve.ErrNotFound, r.RecordingID, false)
 	}
-	ts, err := ParseTimestamp("timestamp", r.Timestamp)
+	ts, err := parseTimestamp("timestamp", r.Timestamp)
 	if err != nil {
 		return time.Time{}, badRequest("invalid_timestamp", err)
 	}
 	if r.Format != "jpeg" && r.Format != "png" {
-		return time.Time{}, InvalidRequest(errors.New("format must be jpeg or png"))
+		return time.Time{}, invalidRequest(errors.New("format must be jpeg or png"))
 	}
 	if r.Match != "nearest" && r.Match != "exact" {
-		return time.Time{}, InvalidRequest(errors.New("match must be nearest or exact"))
+		return time.Time{}, invalidRequest(errors.New("match must be nearest or exact"))
 	}
 	return ts, nil
 }
@@ -106,24 +106,24 @@ func (r FrameRequest) validate() (time.Time, error) {
 // Validate checks the request without extracting, so that a caller can reject
 // a bad request before other checks such as content negotiation.
 func (r ClipRequest) Validate() error {
-	_, _, err := r.validate()
+	_, _, err := r.parse()
 	return err
 }
 
-func (r ClipRequest) validate() (time.Time, time.Duration, error) {
+func (r ClipRequest) parse() (time.Time, time.Duration, error) {
 	if CheckID("recording_id", r.RecordingID) != nil {
 		return time.Time{}, 0, fromRetrieveError(retrieve.ErrNotFound, r.RecordingID, true)
 	}
-	start, err := ParseTimestamp("start_ts", r.StartTS)
+	start, err := parseTimestamp("start_ts", r.StartTS)
 	if err != nil {
 		return time.Time{}, 0, badRequest("invalid_timestamp", err)
 	}
 	duration, err := parseDuration(r.Duration)
 	if err != nil {
-		return time.Time{}, 0, InvalidRequest(err)
+		return time.Time{}, 0, invalidRequest(err)
 	}
 	if r.Format != "mp4" {
-		return time.Time{}, 0, InvalidRequest(errors.New("format must be mp4"))
+		return time.Time{}, 0, invalidRequest(errors.New("format must be mp4"))
 	}
 	return start, duration, nil
 }
