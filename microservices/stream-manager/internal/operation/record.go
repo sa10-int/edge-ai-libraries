@@ -187,17 +187,17 @@ func toRecordingResponse(rec model.Recording) RecordingResponse {
 		SensorID:    rec.SensorID,
 		StreamID:    rec.StreamID,
 		StartTS:     rec.StartTS.UTC(),
-		EndTS:       utcPtr(rec.EndTS),
+		EndTS:       toUTC(rec.EndTS),
 		State:       rec.State,
 		SizeBytes:   rec.SizeBytes,
 		Metadata:    md,
 		CreationTS:  rec.CreationTS.UTC(),
-		ExpiryTS:    utcPtr(rec.ExpiryTS),
+		ExpiryTS:    toUTC(rec.ExpiryTS),
 		ErrorDetail: rec.ErrorDetail,
 	}
 }
 
-func utcPtr(t *time.Time) *time.Time {
+func toUTC(t *time.Time) *time.Time {
 	if t == nil {
 		return nil
 	}
