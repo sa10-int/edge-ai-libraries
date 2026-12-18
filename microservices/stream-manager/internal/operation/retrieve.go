@@ -79,8 +79,8 @@ func (r Retrievals) OpenMedia(ctx context.Context, id, name string) (*os.File, r
 	return file, info, nil
 }
 
-// Validate checks the request without extracting, so that a caller can reject
-// a bad request before other checks such as content negotiation.
+// Validate lets a caller reject a bad request before its own checks, such as
+// content negotiation. Frame checks the request again, so Validate is optional.
 func (r FrameRequest) Validate() error {
 	_, err := r.parse()
 	return err
@@ -103,8 +103,8 @@ func (r FrameRequest) parse() (time.Time, error) {
 	return ts, nil
 }
 
-// Validate checks the request without extracting, so that a caller can reject
-// a bad request before other checks such as content negotiation.
+// Validate lets a caller reject a bad request before its own checks, such as
+// content negotiation. Clip checks the request again, so Validate is optional.
 func (r ClipRequest) Validate() error {
 	_, _, err := r.parse()
 	return err
