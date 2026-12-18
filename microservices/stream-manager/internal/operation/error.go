@@ -3,6 +3,8 @@
 
 package operation
 
+import "net/http"
+
 // StreamManError is the JSON envelope for every business-logic API failure.
 type StreamManError struct {
 	Status      int    `json:"status"`
@@ -11,3 +13,11 @@ type StreamManError struct {
 }
 
 func (e StreamManError) Error() string { return e.ErrorDetail }
+
+func InvalidRequest(err error) StreamManError {
+	return StreamManError{Status: http.StatusBadRequest, ErrorCode: "invalid_request", ErrorDetail: err.Error()}
+}
+
+func InternalError() StreamManError {
+	return StreamManError{Status: http.StatusInternalServerError, ErrorCode: "internal_error", ErrorDetail: "internal error"}
+}

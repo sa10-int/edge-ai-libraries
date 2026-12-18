@@ -163,7 +163,7 @@ func (h RecordHandler) Delete(c *gin.Context) {
 		writeRecordError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, deletionResponse{Resource: "recording", ID: id, Deleted: true})
+	c.JSON(http.StatusOK, operation.DeletionResponse{Resource: "recording", ID: id, Deleted: true})
 }
 
 func writeRecordError(c *gin.Context, err error) {
@@ -248,4 +248,11 @@ func (r *recordStartRequest) validate(now time.Time) (time.Time, string, error) 
 
 func (r recordStopRequest) validate() error {
 	return operation.CheckID("recording_id", r.RecordingID)
+}
+
+func optionalString(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

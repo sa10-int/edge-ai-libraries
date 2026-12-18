@@ -17,6 +17,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/model"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/stream"
 )
 
@@ -93,7 +94,7 @@ func errorJSON(status int, code, detail string) string {
 
 func serveStreams(stub *streamBufferStub, method, target, body string) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
-	streams := StreamHandler{Buffers: stub}
+	streams := StreamHandler{Streams: operation.Streams{Buffers: stub}}
 	router := gin.New()
 	router.POST("/v1/streams", streams.Create)
 	router.GET("/v1/streams", streams.List)
@@ -318,7 +319,7 @@ func TestGetFailedStreamNTPReadinessError(t *testing.T) {
 			c, _ := gin.CreateTestContext(recorder)
 			c.Params = gin.Params{{Key: "stream-id", Value: "stream-1"}}
 			c.Request = httptest.NewRequest(http.MethodGet, "/v1/streams/stream-1", nil)
-			StreamHandler{Buffers: &streamBufferStub{info: tc.info}}.Get(c)
+			StreamHandler{Streams: operation.Streams{Buffers: &streamBufferStub{info: tc.info}}}.Get(c)
 			if recorder.Code != tc.wantStatus {
 				t.Fatalf("got status %d, want %d: %s", recorder.Code, tc.wantStatus, recorder.Body)
 			}

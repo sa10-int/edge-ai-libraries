@@ -8,6 +8,7 @@ import (
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api/common"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api/handler"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/record"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/retrieve"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/stream"
@@ -24,7 +25,7 @@ func NewRouter(buffers stream.Bufferer, recordings *record.Service, retrievals r
 	status := handler.StatusHandler{Version: version, BuildNumber: buildNumber, BuildDate: buildDate}
 	v1.GET("/status", status.Status)
 
-	streams := handler.StreamHandler{Buffers: buffers}
+	streams := handler.StreamHandler{Streams: operation.Streams{Buffers: buffers}}
 	streamRoutesWithID := v1.Group("/streams/:stream-id", common.RequireID("stream-id", "stream_not_found", "stream not found"))
 
 	v1.POST("/streams", streams.Create)
