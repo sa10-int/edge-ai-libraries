@@ -17,7 +17,6 @@ type StreamHandler struct {
 	Streams operation.Streams
 }
 
-// Create handles POST /streams.
 func (h StreamHandler) Create(c *gin.Context) {
 	var req operation.StreamCreateRequest
 	if err := common.DecodeJSON(c, &req); err != nil {
@@ -33,7 +32,6 @@ func (h StreamHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, response)
 }
 
-// List handles GET /streams.
 func (h StreamHandler) List(c *gin.Context) {
 	page, err := h.Streams.List(c.Request.Context())
 	if err != nil {
@@ -43,7 +41,6 @@ func (h StreamHandler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, page)
 }
 
-// Get handles GET /streams/{stream-id}.
 func (h StreamHandler) Get(c *gin.Context) {
 	response, err := h.Streams.Get(c.Request.Context(), c.Param("stream-id"))
 	if err != nil {
@@ -53,7 +50,6 @@ func (h StreamHandler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// Delete handles DELETE /streams/{stream-id}.
 func (h StreamHandler) Delete(c *gin.Context) {
 	deletion, err := h.Streams.Delete(c.Request.Context(), c.Param("stream-id"))
 	if err != nil {
@@ -63,7 +59,6 @@ func (h StreamHandler) Delete(c *gin.Context) {
 	c.JSON(http.StatusOK, deletion)
 }
 
-// UpdateBuffer handles PUT /streams/{stream-id}/buffer.
 func (h StreamHandler) UpdateBuffer(c *gin.Context) {
 	var req operation.StreamUpdateBufferRequest
 	if err := common.DecodeJSON(c, &req); err != nil {

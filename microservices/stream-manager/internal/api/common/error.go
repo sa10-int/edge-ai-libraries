@@ -22,7 +22,7 @@ func WriteError(c *gin.Context, status int, code, detail string) {
 // an operation, or with an internal error for any other error.
 func WriteOperationError(c *gin.Context, err error) {
 	var opErr operation.StreamManError
-	if !errors.As(err, &opErr) {
+	if !errors.As(err, &opErr) || opErr.Status == 0 {
 		slog.Error("operation returned an unmapped error", "error", err)
 		opErr = operation.InternalError()
 	}
