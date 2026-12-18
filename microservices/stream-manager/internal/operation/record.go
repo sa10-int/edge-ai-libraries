@@ -21,7 +21,6 @@ const (
 	maxPreEventDuration = 300
 )
 
-// RecordingResponse is the API view of a recording.
 type RecordingResponse struct {
 	RecordingID string         `json:"recording_id"`
 	SensorID    string         `json:"sensor_id"`
@@ -154,7 +153,6 @@ func (r Records) Delete(ctx context.Context, id string) (DeletionResponse, error
 	return DeletionResponse{Resource: "recording", ID: id, Deleted: true}, nil
 }
 
-// fromRecordError maps a recording failure to its StreamManError.
 func fromRecordError(err error) error {
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
@@ -214,8 +212,6 @@ func optionalString(s string) *string {
 	return &s
 }
 
-// validate checks the request and returns the parsed start_ts, or the
-// error_code and reason for rejecting it.
 func (r RecordStartRequest) validate(now time.Time) (time.Time, string, error) {
 	if err := CheckID("stream_id", r.StreamID); err != nil {
 		return time.Time{}, "invalid_selector", err

@@ -17,7 +17,6 @@ type RecordHandler struct {
 	Records operation.Records
 }
 
-// Start handles POST /records/start.
 func (h RecordHandler) Start(c *gin.Context) {
 	var req operation.RecordStartRequest
 	if err := common.DecodeJSON(c, &req); err != nil {
@@ -32,7 +31,6 @@ func (h RecordHandler) Start(c *gin.Context) {
 	c.JSON(http.StatusCreated, response)
 }
 
-// Stop handles POST /records/stop.
 func (h RecordHandler) Stop(c *gin.Context) {
 	var req operation.RecordStopRequest
 	if err := common.DecodeJSON(c, &req); err != nil {
@@ -51,7 +49,6 @@ func (h RecordHandler) Stop(c *gin.Context) {
 	c.JSON(status, response)
 }
 
-// List handles GET /records.
 func (h RecordHandler) List(c *gin.Context) {
 	page, err := h.Records.List(c.Request.Context(), operation.RecordingQuery{
 		SensorID: c.Query("sensor_id"),
@@ -71,7 +68,6 @@ func (h RecordHandler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, page)
 }
 
-// Get handles GET /records/{recording-id}.
 func (h RecordHandler) Get(c *gin.Context) {
 	response, err := h.Records.Get(c.Request.Context(), c.Param("recording-id"))
 	if err != nil {
@@ -81,7 +77,6 @@ func (h RecordHandler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// Delete handles DELETE /records/{recording-id}.
 func (h RecordHandler) Delete(c *gin.Context) {
 	deletion, err := h.Records.Delete(c.Request.Context(), c.Param("recording-id"))
 	if err != nil {

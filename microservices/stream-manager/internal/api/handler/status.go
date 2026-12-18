@@ -23,7 +23,6 @@ type StatusHandler struct {
 	BuildDate   string
 }
 
-// Status handles GET /status.
 func (h StatusHandler) Status(c *gin.Context) {
 	c.JSON(http.StatusOK, statusResponse{
 		Status:      "ok",

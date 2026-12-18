@@ -97,7 +97,6 @@ func (h RetrieveHandler) Media(c *gin.Context) {
 	serveMedia(c, file, info)
 }
 
-// respond writes media as a MediaResult or as its bytes.
 func (h RetrieveHandler) respond(c *gin.Context, media retrieve.Media, asJSON bool) {
 	c.Header("X-Frame-Timestamp", media.Result.StartTS.UTC().Format(time.RFC3339Nano))
 	c.Header("X-Exact-Match", strconv.FormatBool(media.ExactMatch))
@@ -156,7 +155,6 @@ func closeMedia(file *os.File) {
 	}
 }
 
-// extendWriteDeadline lifts the server write timeout for this request.
 func extendWriteDeadline(c *gin.Context) {
 	err := http.NewResponseController(c.Writer).SetWriteDeadline(time.Now().Add(retrieveWriteTimeout))
 	if err != nil && !errors.Is(err, http.ErrNotSupported) {

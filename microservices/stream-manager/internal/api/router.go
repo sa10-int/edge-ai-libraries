@@ -18,7 +18,6 @@ import (
 // buildNumber, and buildDate are reported by the Service status API.
 func NewRouter(buffers stream.Bufferer, recordings *record.Service, retriever retrieve.Retriever, version, buildNumber, buildDate string) *gin.Engine {
 	router := gin.New()
-	// adding global middlewares
 	router.Use(gin.Logger(), common.Recovery(), common.BodyLimit())
 	v1 := router.Group("/v1")
 
@@ -51,7 +50,6 @@ func NewRouter(buffers stream.Bufferer, recordings *record.Service, retriever re
 	retrieveRoutesWithID.GET("/clip", retrieveHandler.Clip)
 	v1.GET("/media/:recording-id/:file", requireRecordingID, retrieveHandler.Media)
 
-	// Serving Swagger UI
 	router.GET("/docs/v1/*any", handler.ServeSwaggerUI)
 
 	return router
