@@ -68,9 +68,13 @@ func (r Retrievals) Clip(ctx context.Context, req ClipRequest) (retrieve.Media, 
 
 // OpenMedia opens an extracted frame or clip by its file name.
 func (r Retrievals) OpenMedia(ctx context.Context, id, name string) (*os.File, retrieve.MediaFile, error) {
+	clip := strings.HasPrefix(name, "clip-")
+	if CheckID("recording_id", id) != nil {
+		return nil, retrieve.MediaFile{}, fromRetrieveError(retrieve.ErrNotFound, id, clip)
+	}
 	file, info, err := r.Retriever.OpenMedia(ctx, id, name)
 	if err != nil {
-		return nil, retrieve.MediaFile{}, fromRetrieveError(err, id, strings.HasPrefix(name, "clip-"))
+		return nil, retrieve.MediaFile{}, fromRetrieveError(err, id, clip)
 	}
 	return file, info, nil
 }
