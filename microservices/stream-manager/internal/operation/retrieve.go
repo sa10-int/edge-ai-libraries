@@ -67,14 +67,14 @@ func (r Retrievals) Clip(ctx context.Context, req ClipRequest) (retrieve.Media, 
 }
 
 // OpenMedia opens an extracted frame or clip by its file name.
-func (r Retrievals) OpenMedia(ctx context.Context, id, name string) (*os.File, retrieve.MediaFile, error) {
+func (r Retrievals) OpenMedia(ctx context.Context, recordingID, name string) (*os.File, retrieve.MediaFile, error) {
 	clip := strings.HasPrefix(name, "clip-")
-	if CheckID("recording_id", id) != nil {
-		return nil, retrieve.MediaFile{}, fromRetrieveError(retrieve.ErrNotFound, id, clip)
+	if CheckID("recording_id", recordingID) != nil {
+		return nil, retrieve.MediaFile{}, fromRetrieveError(retrieve.ErrNotFound, recordingID, clip)
 	}
-	file, info, err := r.Retriever.OpenMedia(ctx, id, name)
+	file, info, err := r.Retriever.OpenMedia(ctx, recordingID, name)
 	if err != nil {
-		return nil, retrieve.MediaFile{}, fromRetrieveError(err, id, clip)
+		return nil, retrieve.MediaFile{}, fromRetrieveError(err, recordingID, clip)
 	}
 	return file, info, nil
 }
@@ -147,7 +147,7 @@ func withMediaURL(media retrieve.Media) retrieve.Media {
 
 // fromRetrieveError maps a retrieve failure to its StreamManError. A
 // cancelled request is returned unchanged because no one reads the reply.
-func fromRetrieveError(err error, id string, clip bool) error {
+func fromRetrieveError(err error, recordingID string, clip bool) error {
 	notFoundCode := "frame_not_found"
 	if clip {
 		notFoundCode = "clip_not_found"
@@ -168,7 +168,7 @@ func fromRetrieveError(err error, id string, clip bool) error {
 		}
 		return StreamManError{Status: http.StatusNotFound, ErrorCode: notFoundCode, ErrorDetail: detail}
 	case errors.Is(err, retrieve.ErrBeyondSearchLimit):
-		slog.Warn("retrieve search limit reached", "recording_id", id,
+		slog.Warn("retrieve search limit reached", "recording_id", recordingID,
 			"search_limit", retrieve.SearchLimit, "clip", clip, "error", err)
 		detail := "no decodable frame is available for the requested time"
 		if clip {
@@ -188,11 +188,11 @@ func fromRetrieveError(err error, id string, clip bool) error {
 	case errors.Is(err, context.Canceled):
 		return err
 	case errors.Is(err, retrieve.ErrExtraction):
-		slog.Error("retrieve extraction failed", "recording_id", id)
-		slog.Debug("retrieve extraction failure detail", "recording_id", id, "error", err)
+		slog.Error("retrieve extraction failed", "recording_id", recordingID)
+		slog.Debug("retrieve extraction failure detail", "recording_id", recordingID, "error", err)
 		return StreamManError{Status: http.StatusServiceUnavailable, ErrorCode: "storage_unavailable", ErrorDetail: "media extraction failed"}
 	default:
-		slog.Error("retrieve request failed", "recording_id", id, "error", err)
+		slog.Error("retrieve request failed", "recording_id", recordingID, "error", err)
 		return InternalError()
 	}
 }
