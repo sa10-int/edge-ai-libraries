@@ -43,7 +43,7 @@ func NewRouter(buffers stream.Bufferer, recordings *record.Service, retrievals r
 	recordRoutesWithID.GET("", records.Get)
 	recordRoutesWithID.DELETE("", records.Delete)
 
-	retriever := handler.RetrieveHandler{Retrievals: retrievals}
+	retriever := handler.RetrieveHandler{Retrievals: operation.Retrievals{Retriever: retrievals}}
 	requireRecordingID := common.RequireID("recording-id", "recording_not_found", "recording not found")
 	retrieveRoutesWithID := v1.Group("/retrieve/:recording-id", requireRecordingID)
 

@@ -110,7 +110,7 @@ func (f *fakeRetriever) OpenMedia(_ context.Context, _, name string) (*os.File, 
 func retrieveRouter(f *fakeRetriever) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	h := RetrieveHandler{Retrievals: f}
+	h := RetrieveHandler{Retrievals: operation.Retrievals{Retriever: f}}
 	requireID := common.RequireID("recording-id", "recording_not_found", "recording not found")
 	group := router.Group("/v1/retrieve/:recording-id", requireID)
 	group.GET("/frame", h.Frame)
