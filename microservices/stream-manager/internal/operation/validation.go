@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/config"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/model"
 )
 
 const (
@@ -25,6 +26,7 @@ const (
 var (
 	idPattern       = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._:-]*$`)
 	sensorIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]*$`)
+	recordingStates = map[string]bool{"recording": true, "finalizing": true, "ready": true, "failed": true}
 )
 
 func CheckID(name, id string) error {
@@ -99,4 +101,63 @@ func CheckBufferLength(seconds int) error {
 		return fmt.Errorf("buffer_length must be between %d and %d seconds", minSeconds, maxSeconds)
 	}
 	return nil
+}
+
+// ParseRecordingFilter reads the GET /records query and reports every invalid
+// parameter together. The error_code is invalid_timestamp when only
+// timestamps are invalid, otherwise invalid_request.
+func ParseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
+	f := model.RecordingFilter{
+		SensorID: query.SensorID,
+		StreamID: query.StreamID,
+		State:    query.State,
+		Cursor:   query.Cursor,
+	}
+	var requestErrs, timestampErrs []error
+	for _, id := range []struct{ name, value string }{{"sensor_id", f.SensorID}, {"stream_id", f.StreamID}} {
+		if id.value == "" {
+			continue
+		}
+		if err := CheckID(id.name, id.value); err != nil {
+			requestErrs = append(requestErrs, err)
+		}
+	}
+	for _, ts := range []struct {
+		name, value string
+		dst         *time.Time
+	}{{"start_ts", query.StartTS, &f.StartTS}, {"end_ts", query.EndTS, &f.EndTS}, {"expiry_ts", query.ExpiryTS, &f.ExpiryTS}} {
+		if ts.value == "" {
+			continue
+		}
+		t, err := ParseTimestamp(ts.name, ts.value)
+		if err != nil {
+			timestampErrs = append(timestampErrs, err)
+			continue
+		}
+		*ts.dst = t
+	}
+	if !f.StartTS.IsZero() && !f.EndTS.IsZero() && !f.EndTS.After(f.StartTS) {
+		timestampErrs = append(timestampErrs, errors.New("end_ts must be later than start_ts"))
+	}
+	if f.State != "" && !recordingStates[f.State] {
+		requestErrs = append(requestErrs, errors.New("state must be one of recording, finalizing, ready, failed"))
+	}
+	if md := query.Metadata; len(md) > 0 {
+		f.Metadata = make(map[string]any, len(md))
+		for k, v := range md {
+			f.Metadata[k] = v
+		}
+	}
+	limit, err := ParseLimit(query.Limit)
+	if err != nil {
+		requestErrs = append(requestErrs, err)
+	}
+	f.Limit = limit
+	if len(requestErrs) > 0 {
+		return f, InvalidRequest(errors.Join(append(requestErrs, timestampErrs...)...))
+	}
+	if len(timestampErrs) > 0 {
+		return f, badRequest("invalid_timestamp", errors.Join(timestampErrs...))
+	}
+	return f, nil
 }
