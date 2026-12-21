@@ -22,26 +22,26 @@ func NewRouter(buffers stream.Bufferer, recordings *record.Service, retrievals r
 	router.Use(gin.Logger(), common.Recovery(), common.BodyLimit())
 	v1 := router.Group("/v1")
 
-	status := handler.StatusHandler{Version: version, BuildNumber: buildNumber, BuildDate: buildDate}
-	v1.GET("/status", status.Status)
+	statusHandler := handler.StatusHandler{Version: version, BuildNumber: buildNumber, BuildDate: buildDate}
+	v1.GET("/status", statusHandler.Status)
 
-	streams := handler.StreamHandler{Streams: operation.Streams{Buffers: buffers}}
+	streamHandler := handler.StreamHandler{Streams: operation.Streams{Buffers: buffers}}
 	streamRoutesWithID := v1.Group("/streams/:stream-id", common.RequireID("stream-id", "stream_not_found", "stream not found"))
 
-	v1.POST("/streams", streams.Create)
-	v1.GET("/streams", streams.List)
-	streamRoutesWithID.GET("", streams.Get)
-	streamRoutesWithID.DELETE("", streams.Delete)
-	streamRoutesWithID.PUT("/buffer", streams.UpdateBuffer)
+	v1.POST("/streams", streamHandler.Create)
+	v1.GET("/streams", streamHandler.List)
+	streamRoutesWithID.GET("", streamHandler.Get)
+	streamRoutesWithID.DELETE("", streamHandler.Delete)
+	streamRoutesWithID.PUT("/buffer", streamHandler.UpdateBuffer)
 
-	records := handler.RecordHandler{Records: operation.Records{Recordings: recordings}}
+	recordHandler := handler.RecordHandler{Records: operation.Records{Recordings: recordings}}
 	recordRoutesWithID := v1.Group("/records/:recording-id", common.RequireID("recording-id", "recording_not_found", "recording not found"))
 
-	v1.POST("/records/start", records.Start)
-	v1.POST("/records/stop", records.Stop)
-	v1.GET("/records", records.List)
-	recordRoutesWithID.GET("", records.Get)
-	recordRoutesWithID.DELETE("", records.Delete)
+	v1.POST("/records/start", recordHandler.Start)
+	v1.POST("/records/stop", recordHandler.Stop)
+	v1.GET("/records", recordHandler.List)
+	recordRoutesWithID.GET("", recordHandler.Get)
+	recordRoutesWithID.DELETE("", recordHandler.Delete)
 
 	retriever := handler.RetrieveHandler{Retrievals: retrievals}
 	requireRecordingID := common.RequireID("recording-id", "recording_not_found", "recording not found")
