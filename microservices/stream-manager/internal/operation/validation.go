@@ -43,7 +43,7 @@ func CheckID(name, id string) error {
 	return nil
 }
 
-func ParseLimit(s string) (int, error) {
+func parseLimit(s string) (int, error) {
 	if s == "" {
 		return defaultLimit, nil
 	}
@@ -76,7 +76,7 @@ func ParseTimestamp(name, s string) (time.Time, error) {
 	return t.UTC(), nil
 }
 
-func CheckSourceURI(s string) error {
+func checkSourceURI(s string) error {
 	if s == "" {
 		return errors.New("source_uri is required")
 	}
@@ -93,9 +93,9 @@ func CheckSourceURI(s string) error {
 	return nil
 }
 
-// CheckBufferLength validates a length in whole seconds against the
+// checkBufferLength validates a length in whole seconds against the
 // configured bounds.
-func CheckBufferLength(seconds int) error {
+func checkBufferLength(seconds int) error {
 	minSeconds, maxSeconds := int(config.MinBufferLength/time.Second), int(config.MaxBufferLength/time.Second)
 	if seconds < minSeconds || seconds > maxSeconds {
 		return fmt.Errorf("buffer_length must be between %d and %d seconds", minSeconds, maxSeconds)
@@ -103,10 +103,10 @@ func CheckBufferLength(seconds int) error {
 	return nil
 }
 
-// ParseRecordingFilter reads the GET /records query and reports every invalid
+// parseRecordingFilter converts the query to a filter and reports every invalid
 // parameter together. The error_code is invalid_timestamp when only
 // timestamps are invalid, otherwise invalid_request.
-func ParseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
+func parseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
 	f := model.RecordingFilter{
 		SensorID: query.SensorID,
 		StreamID: query.StreamID,
@@ -148,13 +148,13 @@ func ParseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
 			f.Metadata[k] = v
 		}
 	}
-	limit, err := ParseLimit(query.Limit)
+	limit, err := parseLimit(query.Limit)
 	if err != nil {
 		requestErrs = append(requestErrs, err)
 	}
 	f.Limit = limit
 	if len(requestErrs) > 0 {
-		return f, InvalidRequest(errors.Join(append(requestErrs, timestampErrs...)...))
+		return f, invalidRequest(errors.Join(append(requestErrs, timestampErrs...)...))
 	}
 	if len(timestampErrs) > 0 {
 		return f, badRequest("invalid_timestamp", errors.Join(timestampErrs...))

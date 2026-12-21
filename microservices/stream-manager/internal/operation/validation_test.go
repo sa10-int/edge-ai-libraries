@@ -47,7 +47,7 @@ func TestParseRecordingFilterReportsAllErrors(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := ParseRecordingFilter(tc.query)
+			_, err := parseRecordingFilter(tc.query)
 			var opErr StreamManError
 			if err != nil && (!errors.As(err, &opErr) || opErr.Status != http.StatusBadRequest) {
 				t.Fatalf("got %v, want a 400 StreamManError", err)

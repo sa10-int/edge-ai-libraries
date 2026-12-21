@@ -65,7 +65,7 @@ type Streams struct {
 
 func (s Streams) Create(ctx context.Context, req StreamCreateRequest) (StreamResponse, error) {
 	if err := req.validate(); err != nil {
-		return StreamResponse{}, InvalidRequest(err)
+		return StreamResponse{}, invalidRequest(err)
 	}
 	var bufferLength time.Duration
 	if req.BufferLength != nil {
@@ -125,7 +125,7 @@ func (s Streams) UpdateBuffer(ctx context.Context, id string, req StreamUpdateBu
 		return StreamResponse{}, fromStreamError(stream.ErrStreamNotFound)
 	}
 	if err := req.validate(); err != nil {
-		return StreamResponse{}, InvalidRequest(err)
+		return StreamResponse{}, invalidRequest(err)
 	}
 	sb, err := s.Buffers.ResizeBuffer(ctx, id, *req.BufferLength)
 	if err != nil {
@@ -193,11 +193,11 @@ func (r StreamCreateRequest) validate() error {
 	if err := CheckID("sensor_id", r.SensorID); err != nil {
 		return err
 	}
-	if err := CheckSourceURI(r.SourceURI); err != nil {
+	if err := checkSourceURI(r.SourceURI); err != nil {
 		return err
 	}
 	if r.BufferLength != nil {
-		return CheckBufferLength(*r.BufferLength)
+		return checkBufferLength(*r.BufferLength)
 	}
 	return nil
 }
@@ -206,5 +206,5 @@ func (r StreamUpdateBufferRequest) validate() error {
 	if r.BufferLength == nil {
 		return errors.New("buffer_length is required")
 	}
-	return CheckBufferLength(*r.BufferLength)
+	return checkBufferLength(*r.BufferLength)
 }
