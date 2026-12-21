@@ -16,6 +16,10 @@ func TestRetrievalsRejectMalformedID(t *testing.T) {
 		assertErrorJSON(t, err, notFound)
 		_, err = retrievals.Clip(context.Background(), ClipRequest{RecordingID: id, StartTS: "2026-06-15T14:12:01Z", Duration: "1", Format: "mp4"})
 		assertErrorJSON(t, err, notFound)
+		for _, name := range []string{"frame-1.jpeg", "clip-1-2.mp4"} {
+			_, _, err = retrievals.OpenMedia(context.Background(), id, name)
+			assertErrorJSON(t, err, notFound)
+		}
 	}
 }
 
