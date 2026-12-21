@@ -16,6 +16,7 @@ import (
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/config"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/mcp"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/record"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/retrieve"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/storage"
@@ -73,9 +74,16 @@ func run() (errResult error) {
 	if err != nil {
 		return err
 	}
+	router := api.NewRouter(buffers, recordings, retrievals, Version, BuildNumber, BuildDate)
+	if cfg.MCPEnabled {
+		api.MountMCP(router, mcp.NewHandler(mcp.Options{
+			ReadOnly: cfg.MCPReadOnly, Version: Version, BuildNumber: BuildNumber, BuildDate: BuildDate,
+		}))
+		slog.Info("MCP endpoint enabled", "path", "/mcp", "read_only", cfg.MCPReadOnly)
+	}
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           api.NewRouter(buffers, recordings, retrievals, Version, BuildNumber, BuildDate),
+		Handler:           router,
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
