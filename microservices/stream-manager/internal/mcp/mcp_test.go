@@ -22,7 +22,7 @@ var notDestructive = false
 var fixedNow = time.Date(2026, 6, 15, 14, 12, 1, 0, time.FixedZone("test", 3600))
 
 func newTestRegistry(opts Options) *registry {
-	reg := newRegistry(opts)
+	reg := newRegistry(operation.Streams{}, opts)
 	reg.now = func() time.Time { return fixedNow }
 	return reg
 }

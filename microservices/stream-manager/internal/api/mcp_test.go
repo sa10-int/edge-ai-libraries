@@ -18,12 +18,13 @@ import (
 
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/api"
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/mcp"
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 )
 
 func newMCPRouter(readOnly bool) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := api.NewRouter(nil, nil, nil, "v0.0.1-test", "NA", "NA")
-	api.MountMCP(router, mcp.NewHandler(mcp.Options{ReadOnly: readOnly, Version: "v0.0.1-test", BuildNumber: "NA", BuildDate: "NA"}))
+	api.MountMCP(router, mcp.NewHandler(operation.Streams{}, mcp.Options{ReadOnly: readOnly, Version: "v0.0.1-test", BuildNumber: "NA", BuildDate: "NA"}))
 	return router
 }
 

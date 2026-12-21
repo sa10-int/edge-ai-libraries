@@ -12,6 +12,8 @@ import (
 	"time"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 )
 
 // Options holds the settings of the MCP server.
@@ -26,33 +28,36 @@ type Options struct {
 
 // registry adds tools to the server and remembers which ones it registered.
 type registry struct {
-	server *mcpsdk.Server
-	opts   Options
-	tools  map[string]bool
-	now    func() time.Time
+	server  *mcpsdk.Server
+	opts    Options
+	tools   map[string]bool
+	now     func() time.Time
+	streams operation.Streams
 }
 
 // NewHandler returns the handler for the /mcp endpoint. It uses stateless
 // Streamable HTTP, so it keeps no session and holds no connection open.
-func NewHandler(opts Options) http.Handler {
-	reg := newRegistry(opts)
+func NewHandler(streams operation.Streams, opts Options) http.Handler {
+	reg := newRegistry(streams, opts)
 	return mcpsdk.NewStreamableHTTPHandler(
 		func(*http.Request) *mcpsdk.Server { return reg.server },
 		&mcpsdk.StreamableHTTPOptions{Stateless: true},
 	)
 }
 
-func newRegistry(opts Options) *registry {
+func newRegistry(streams operation.Streams, opts Options) *registry {
 	reg := &registry{
 		server: mcpsdk.NewServer(
 			&mcpsdk.Implementation{Name: "stream-manager", Version: opts.Version},
 			&mcpsdk.ServerOptions{Instructions: instructions(opts.ReadOnly)},
 		),
-		opts:  opts,
-		tools: map[string]bool{},
-		now:   time.Now,
+		opts:    opts,
+		tools:   map[string]bool{},
+		now:     time.Now,
+		streams: streams,
 	}
 	reg.addStatusTool()
+	reg.addStreamTools()
 	return reg
 }
 
@@ -86,3 +91,5 @@ func logCall(tool, errorCode string, start time.Time) {
 	}
 	slog.Info("mcp tool call", attrs...)
 }
+
+func ptr[T any](v T) *T { return &v }
