@@ -54,9 +54,9 @@ func parseLimit(s string) (int, error) {
 	return n, nil
 }
 
-// ParseTimestamp accepts RFC 3339 UTC with a Z suffix and at most nine
+// parseTimestamp accepts RFC 3339 UTC with a Z suffix and at most nine
 // fractional digits, within the range of int64 nanoseconds since 1970.
-func ParseTimestamp(name, s string) (time.Time, error) {
+func parseTimestamp(name, s string) (time.Time, error) {
 	invalid := fmt.Errorf("%s must be an RFC 3339 UTC timestamp ending in Z with at most 9 fractional digits", name)
 	if !strings.HasSuffix(s, "Z") {
 		return time.Time{}, invalid
@@ -126,7 +126,7 @@ func parseRecordingFilter(query RecordingQuery) (model.RecordingFilter, error) {
 		if ts.value == "" {
 			continue
 		}
-		t, err := ParseTimestamp(ts.name, ts.value)
+		t, err := parseTimestamp(ts.name, ts.value)
 		if err != nil {
 			timestampErrs = append(timestampErrs, err)
 			continue

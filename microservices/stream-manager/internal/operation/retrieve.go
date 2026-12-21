@@ -85,7 +85,7 @@ func (r FrameRequest) parse() (time.Time, error) {
 	if CheckID("recording_id", r.RecordingID) != nil {
 		return time.Time{}, fromRetrieveError(retrieve.ErrNotFound, r.RecordingID, false)
 	}
-	ts, err := ParseTimestamp("timestamp", r.Timestamp)
+	ts, err := parseTimestamp("timestamp", r.Timestamp)
 	if err != nil {
 		return time.Time{}, badRequest("invalid_timestamp", err)
 	}
@@ -109,7 +109,7 @@ func (r ClipRequest) parse() (time.Time, time.Duration, error) {
 	if CheckID("recording_id", r.RecordingID) != nil {
 		return time.Time{}, 0, fromRetrieveError(retrieve.ErrNotFound, r.RecordingID, true)
 	}
-	start, err := ParseTimestamp("start_ts", r.StartTS)
+	start, err := parseTimestamp("start_ts", r.StartTS)
 	if err != nil {
 		return time.Time{}, 0, badRequest("invalid_timestamp", err)
 	}
