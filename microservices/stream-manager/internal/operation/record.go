@@ -82,9 +82,11 @@ func (r Records) Start(ctx context.Context, req RecordStartRequest) (RecordStart
 	if err != nil {
 		return RecordStartResponse{}, badRequest(code, err)
 	}
-	preEvent, err := record.Seconds(*req.PreEventDuration)
-	if err != nil {
-		return RecordStartResponse{}, fromRecordError(err)
+	var preEvent time.Duration
+	if req.PreEventDuration != nil {
+		if preEvent, err = record.Seconds(*req.PreEventDuration); err != nil {
+			return RecordStartResponse{}, fromRecordError(err)
+		}
 	}
 	options := record.StartOptions{
 		StreamID: req.StreamID, StartTS: startTS, PreEvent: preEvent, Metadata: req.Metadata,
@@ -214,7 +216,7 @@ func optionalString(s string) *string {
 
 // validate checks the request and returns the parsed start_ts, or the
 // error_code and reason for rejecting it.
-func (r *RecordStartRequest) validate(now time.Time) (time.Time, string, error) {
+func (r RecordStartRequest) validate(now time.Time) (time.Time, string, error) {
 	if err := CheckID("stream_id", r.StreamID); err != nil {
 		return time.Time{}, "invalid_selector", err
 	}
@@ -231,10 +233,7 @@ func (r *RecordStartRequest) validate(now time.Time) (time.Time, string, error) 
 	if r.Duration != nil && *r.Duration <= 0 {
 		return time.Time{}, "invalid_request", errors.New("duration must be greater than 0")
 	}
-	if r.PreEventDuration == nil {
-		r.PreEventDuration = new(float64)
-	}
-	if *r.PreEventDuration < 0 || *r.PreEventDuration > maxPreEventDuration {
+	if r.PreEventDuration != nil && (*r.PreEventDuration < 0 || *r.PreEventDuration > maxPreEventDuration) {
 		return time.Time{}, "invalid_request", fmt.Errorf("pre_event_duration must be between 0 and %d", maxPreEventDuration)
 	}
 	return startTS, "", nil
