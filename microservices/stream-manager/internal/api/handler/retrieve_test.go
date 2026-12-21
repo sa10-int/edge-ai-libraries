@@ -518,6 +518,29 @@ func TestRetrieveErrorBodies(t *testing.T) {
 	}
 }
 
+func TestRetrieveValidationPrecedesNegotiation(t *testing.T) {
+	base := "/v1/retrieve/" + testRecordingID
+	for _, tc := range []struct {
+		name, target, accept, wantBody string
+	}{
+		{"frame bad timestamp", base + "/frame?timestamp=yesterday", "video/mp4",
+			errorJSON(400, "invalid_timestamp", "timestamp must be an RFC 3339 UTC timestamp ending in Z with at most 9 fractional digits")},
+		{"frame bad format", base + "/frame?timestamp=2026-06-15T14:12:01Z&format=gif", "image/png",
+			errorJSON(400, "invalid_request", "format must be jpeg or png")},
+		{"clip bad duration", base + "/clip?start_ts=2026-06-15T14:12:01Z&duration=0", "image/png",
+			errorJSON(400, "invalid_request", "duration must be a positive number of seconds")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeRetriever{dir: t.TempDir()}
+			rec := get(retrieveRouter(f), tc.target, tc.accept)
+			assertResponse(t, rec, http.StatusBadRequest, tc.wantBody)
+			if vary := rec.Header().Get("Vary"); vary != "" || f.calls != 0 {
+				t.Fatalf("Vary %q and %d extractions, want no negotiation and no extraction", vary, f.calls)
+			}
+		})
+	}
+}
+
 func TestRetrieveParameterErrorBodies(t *testing.T) {
 	base := "/v1/retrieve/" + testRecordingID
 	timestampDetail := " must be an RFC 3339 UTC timestamp ending in Z with at most 9 fractional digits"
