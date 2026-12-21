@@ -27,6 +27,8 @@ This page lists each setting, its purpose, and its default value.
 | `StorageDir` | string | — | `~/.local/share/stream-manager` | Directory for the database and recordings. The service user must own the directory. Use mode `0700` to prevent group and other users from accessing it. |
 | `ConcurrentRecorders` | integer | count | `15` | Maximum number of recordings that can run at the same time. Must be between 1 and 1024. |
 | `RecordingStorageSize` | integer | GiB | `10` | Storage quota for recorded media and the frames and clips extracted from it. Must be between 5 and 102400 (5 GiB to 100 TiB). |
+| `MCPEnabled` | boolean | — | `true` | Serve the [MCP server](../mcp-server.md) at `/mcp`. When the value is `false`, `/mcp` returns status `404`. The environment variable `SM_MCP_ENABLED` overrides this value. |
+| `MCPReadOnly` | boolean | — | `false` | Offer only the MCP tools that do not change data. The environment variable `SM_MCP_READ_ONLY` overrides this value. |
 
 ## Example
 
@@ -36,7 +38,9 @@ This page lists each setting, its purpose, and its default value.
   "BufferLength": 30,
   "StorageDir": "~/.local/share/stream-manager",
   "ConcurrentRecorders": 15,
-  "RecordingStorageSize": 10
+  "RecordingStorageSize": 10,
+  "MCPEnabled": true,
+  "MCPReadOnly": false
 }
 ```
 

@@ -45,6 +45,7 @@ docker stop stream-manager
 - [Get Started](./docs/user-guide/get-started.md): Run the application as a container.
 - [Configuration](./docs/user-guide/get-started/configuration.md): All `config.json` settings and their defaults.
 - [API Reference](./docs/user-guide/api-reference.md): All REST API endpoints.
+- [MCP Server](./docs/user-guide/mcp-server.md): Use the MCP tools to manage streams.
 - [Build From Source](./docs/user-guide/get-started/build-from-source.md): Build and run on a host or as a container image.
 
 ## Third-Party Sources
