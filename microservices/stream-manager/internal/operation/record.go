@@ -219,7 +219,7 @@ func (r RecordStartRequest) validate(now time.Time) (time.Time, string, error) {
 	if r.StartTS == nil {
 		return time.Time{}, "invalid_request", errors.New("start_ts is required")
 	}
-	startTS, err := ParseTimestamp("start_ts", *r.StartTS)
+	startTS, err := parseTimestamp("start_ts", *r.StartTS)
 	if err != nil {
 		return time.Time{}, "invalid_timestamp", err
 	}

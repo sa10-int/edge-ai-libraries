@@ -41,6 +41,10 @@ type fakeRetriever struct {
 	duration time.Duration
 	calls    int
 	noExpiry bool
+
+	gotRecordingID string
+	gotFormat      string
+	gotMatch       string
 }
 
 func (f *fakeRetriever) media(kind, name string, start time.Time) (retrieve.Media, error) {
@@ -72,11 +76,13 @@ func (f *fakeRetriever) media(kind, name string, start time.Time) (retrieve.Medi
 	}, nil
 }
 
-func (f *fakeRetriever) Frame(_ context.Context, _ string, ts time.Time, format, _ string) (retrieve.Media, error) {
+func (f *fakeRetriever) Frame(_ context.Context, recordingID string, ts time.Time, format, match string) (retrieve.Media, error) {
+	f.gotRecordingID, f.gotFormat, f.gotMatch = recordingID, format, match
 	return f.media("frame", "frame-1500000000."+format, ts)
 }
 
-func (f *fakeRetriever) Clip(_ context.Context, _ string, start time.Time, duration time.Duration, _ string) (retrieve.Media, error) {
+func (f *fakeRetriever) Clip(_ context.Context, recordingID string, start time.Time, duration time.Duration, format string) (retrieve.Media, error) {
+	f.gotRecordingID, f.gotFormat = recordingID, format
 	f.duration = duration
 	return f.media("clip", "clip-1500000000-3000000000.mp4", start)
 }
@@ -104,7 +110,7 @@ func (f *fakeRetriever) OpenMedia(_ context.Context, _, name string) (*os.File, 
 func retrieveRouter(f *fakeRetriever) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	h := RetrieveHandler{Retrievals: f}
+	h := RetrieveHandler{Retrievals: operation.Retrievals{Retriever: f}}
 	requireID := common.RequireID("recording-id", "recording_not_found", "recording not found")
 	group := router.Group("/v1/retrieve/:recording-id", requireID)
 	group.GET("/frame", h.Frame)
@@ -419,5 +425,150 @@ func TestMediaRoute(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Fatalf("%s: status %d, want 404", target, rec.Code)
 		}
+	}
+}
+
+func TestRetrieveJSONBodies(t *testing.T) {
+	base := "/v1/retrieve/" + testRecordingID
+	for _, tc := range []struct {
+		name, target, wantBody string
+	}{
+		{"frame", base + "/frame?timestamp=2026-06-15T14:12:01.5Z",
+			`{"recording_id":"` + testRecordingID + `","sensor_id":"cam-1","requested_start_ts":"2026-06-15T14:12:01.5Z",` +
+				`"requested_end_ts":null,"start_ts":"2026-06-15T14:12:01.5Z","end_ts":null,` +
+				`"url":"/v1/media/` + testRecordingID + `/frame-1500000000.jpeg","expiry_ts":null}`},
+		{"clip", base + "/clip?start_ts=2026-06-15T14:12:01.5Z&duration=1.5",
+			`{"recording_id":"` + testRecordingID + `","sensor_id":"cam-1","requested_start_ts":"2026-06-15T14:12:01.5Z",` +
+				`"requested_end_ts":"2026-06-15T14:12:03Z","start_ts":"2026-06-15T14:12:01.5Z","end_ts":null,` +
+				`"url":"/v1/media/` + testRecordingID + `/clip-1500000000-3000000000.mp4","expiry_ts":null}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := get(retrieveRouter(&fakeRetriever{dir: t.TempDir(), noExpiry: true}), tc.target, "")
+			assertResponse(t, rec, http.StatusOK, tc.wantBody)
+			for header, want := range map[string]string{
+				"Cache-Control": "no-store", "X-Frame-Timestamp": "2026-06-15T14:12:01.5Z", "X-Exact-Match": "false", "Vary": "Accept",
+			} {
+				if got := rec.Header().Get(header); got != want {
+					t.Fatalf("%s = %q, want %q", header, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestRetrieveArguments(t *testing.T) {
+	base := "/v1/retrieve/" + testRecordingID
+	for _, tc := range []struct {
+		name, target, accept, wantFormat, wantMatch string
+	}{
+		{"frame defaults", base + "/frame?timestamp=2026-06-15T14:12:01Z", "", "jpeg", "nearest"},
+		{"frame exact png", base + "/frame?timestamp=2026-06-15T14:12:01Z&format=png&match=exact", "", "png", "exact"},
+		{"frame png from Accept", base + "/frame?timestamp=2026-06-15T14:12:01Z", "image/png", "png", "nearest"},
+		{"clip", base + "/clip?start_ts=2026-06-15T14:12:01Z&duration=2", "", "mp4", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeRetriever{dir: t.TempDir()}
+			if rec := get(retrieveRouter(f), tc.target, tc.accept); rec.Code != http.StatusOK {
+				t.Fatalf("status %d: %s", rec.Code, rec.Body)
+			}
+			if f.gotRecordingID != testRecordingID || f.gotFormat != tc.wantFormat || f.gotMatch != tc.wantMatch {
+				t.Fatalf("got (%q, %q, %q), want (%q, %q, %q)", f.gotRecordingID, f.gotFormat, f.gotMatch,
+					testRecordingID, tc.wantFormat, tc.wantMatch)
+			}
+		})
+	}
+}
+
+func TestRetrieveErrorBodies(t *testing.T) {
+	frame := "/v1/retrieve/" + testRecordingID + "/frame?timestamp=2026-06-15T14:12:01Z"
+	clip := "/v1/retrieve/" + testRecordingID + "/clip?start_ts=2026-06-15T14:12:01Z&duration=1"
+	for _, tc := range []struct {
+		err                 error
+		wantFrame, wantClip string
+		wantStatus          int
+	}{
+		{retrieve.ErrNotFound, errorJSON(404, "recording_not_found", "recording not found"),
+			errorJSON(404, "recording_not_found", "recording not found"), 404},
+		{retrieve.ErrNotCovered, errorJSON(404, "frame_not_found", "the requested time is not covered by the record"),
+			errorJSON(404, "clip_not_found", "the requested interval is not covered by the record"), 404},
+		{retrieve.ErrFrameNotFound, errorJSON(404, "frame_not_found", "no frame sits at exactly the requested time"),
+			errorJSON(404, "clip_not_found", "no clip is available for the requested interval"), 404},
+		{retrieve.ErrBeyondSearchLimit, errorJSON(404, "frame_not_found", "no decodable frame is available for the requested time"),
+			errorJSON(404, "clip_not_found", "no clip is available for the requested interval"), 404},
+		{retrieve.ErrMediaNotFound, errorJSON(404, "frame_not_found", "media not found or expired"),
+			errorJSON(404, "clip_not_found", "media not found or expired"), 404},
+		{retrieve.ErrNotReady, errorJSON(409, "record_not_ready", "record is not ready"),
+			errorJSON(409, "record_not_ready", "record is not ready"), 409},
+		{retrieve.ErrBusy, errorJSON(429, "capacity_exhausted", "extraction capacity reached, retry later"),
+			errorJSON(429, "capacity_exhausted", "extraction capacity reached, retry later"), 429},
+		{storage.ErrStorageFull, errorJSON(507, "storage_full", "recording storage quota reached"),
+			errorJSON(507, "storage_full", "recording storage quota reached"), 507},
+		{retrieve.ErrInvalidRequest, errorJSON(400, "invalid_request", "invalid retrieve request"),
+			errorJSON(400, "invalid_request", "invalid retrieve request"), 400},
+		{retrieve.ErrExtraction, errorJSON(503, "storage_unavailable", "media extraction failed"),
+			errorJSON(503, "storage_unavailable", "media extraction failed"), 503},
+		{errors.New("disk on fire"), errorJSON(500, "internal_error", "internal error"),
+			errorJSON(500, "internal_error", "internal error"), 500},
+		{context.Canceled, "", "", 200},
+	} {
+		t.Run(tc.err.Error(), func(t *testing.T) {
+			assertResponse(t, get(retrieveRouter(&fakeRetriever{dir: t.TempDir(), err: tc.err}), frame, ""), tc.wantStatus, tc.wantFrame)
+			assertResponse(t, get(retrieveRouter(&fakeRetriever{dir: t.TempDir(), err: tc.err}), clip, ""), tc.wantStatus, tc.wantClip)
+		})
+	}
+}
+
+func TestRetrieveValidationPrecedesNegotiation(t *testing.T) {
+	base := "/v1/retrieve/" + testRecordingID
+	for _, tc := range []struct {
+		name, target, accept, wantBody string
+	}{
+		{"frame bad timestamp", base + "/frame?timestamp=yesterday", "video/mp4",
+			errorJSON(400, "invalid_timestamp", "timestamp must be an RFC 3339 UTC timestamp ending in Z with at most 9 fractional digits")},
+		{"frame bad format", base + "/frame?timestamp=2026-06-15T14:12:01Z&format=gif", "image/png",
+			errorJSON(400, "invalid_request", "format must be jpeg or png")},
+		{"clip bad duration", base + "/clip?start_ts=2026-06-15T14:12:01Z&duration=0", "image/png",
+			errorJSON(400, "invalid_request", "duration must be a positive number of seconds")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeRetriever{dir: t.TempDir()}
+			rec := get(retrieveRouter(f), tc.target, tc.accept)
+			assertResponse(t, rec, http.StatusBadRequest, tc.wantBody)
+			if vary := rec.Header().Get("Vary"); vary != "" || f.calls != 0 {
+				t.Fatalf("Vary %q and %d extractions, want no negotiation and no extraction", vary, f.calls)
+			}
+		})
+	}
+}
+
+func TestRetrieveParameterErrorBodies(t *testing.T) {
+	base := "/v1/retrieve/" + testRecordingID
+	timestampDetail := " must be an RFC 3339 UTC timestamp ending in Z with at most 9 fractional digits"
+	durationDetail := errorJSON(400, "invalid_request", "duration must be a positive number of seconds")
+	for _, tc := range []struct {
+		name, target, accept string
+		wantStatus           int
+		wantBody             string
+	}{
+		{"missing timestamp", base + "/frame", "", 400, errorJSON(400, "invalid_timestamp", "timestamp"+timestampDetail)},
+		{"bad format", base + "/frame?timestamp=2026-06-15T14:12:01Z&format=gif", "", 400,
+			errorJSON(400, "invalid_request", "format must be jpeg or png")},
+		{"bad match", base + "/frame?timestamp=2026-06-15T14:12:01Z&match=closest", "", 400,
+			errorJSON(400, "invalid_request", "match must be nearest or exact")},
+		{"frame not acceptable", base + "/frame?timestamp=2026-06-15T14:12:01Z", "video/mp4", 406,
+			errorJSON(406, "not_acceptable", "the Accept header allows none of the available media types")},
+		{"missing start", base + "/clip?duration=1", "", 400, errorJSON(400, "invalid_timestamp", "start_ts"+timestampDetail)},
+		{"missing duration", base + "/clip?start_ts=2026-06-15T14:12:01Z", "", 400, durationDetail},
+		{"sub-nanosecond duration", base + "/clip?start_ts=2026-06-15T14:12:01Z&duration=1e-12", "", 400, durationDetail},
+		{"bad clip format", base + "/clip?start_ts=2026-06-15T14:12:01Z&duration=1&format=mkv", "", 400,
+			errorJSON(400, "invalid_request", "format must be mp4")},
+		{"clip not acceptable", base + "/clip?start_ts=2026-06-15T14:12:01Z&duration=1", "image/png", 406,
+			errorJSON(406, "not_acceptable", "the Accept header allows none of the available media types")},
+		{"malformed recording id", "/v1/retrieve/.bad/frame?timestamp=2026-06-15T14:12:01Z", "", 404,
+			errorJSON(404, "recording_not_found", "recording not found")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assertResponse(t, get(retrieveRouter(&fakeRetriever{dir: t.TempDir()}), tc.target, tc.accept), tc.wantStatus, tc.wantBody)
+		})
 	}
 }
