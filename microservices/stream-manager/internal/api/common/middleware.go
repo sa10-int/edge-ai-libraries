@@ -11,7 +11,7 @@ import (
 	"github.com/open-edge-platform/edge-ai-libraries/microservices/stream-manager/internal/operation"
 )
 
-const maxBodyBytes = 1 << 20 // Fancier 1 Megabyte
+const maxBodyBytes = 1 << 20
 
 // Recovery turns a panic into a 500 Error body; gin logs the panic itself.
 func Recovery() gin.HandlerFunc {
@@ -20,7 +20,6 @@ func Recovery() gin.HandlerFunc {
 	})
 }
 
-// BodyLimit caps every request body at maxBodyBytes.
 func BodyLimit() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)

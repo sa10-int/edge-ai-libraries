@@ -14,8 +14,12 @@ type StreamManError struct {
 
 func (e StreamManError) Error() string { return e.ErrorDetail }
 
-func InvalidRequest(err error) StreamManError {
-	return StreamManError{Status: http.StatusBadRequest, ErrorCode: "invalid_request", ErrorDetail: err.Error()}
+func invalidRequest(err error) StreamManError {
+	return badRequest("invalid_request", err)
+}
+
+func badRequest(code string, err error) StreamManError {
+	return StreamManError{Status: http.StatusBadRequest, ErrorCode: code, ErrorDetail: err.Error()}
 }
 
 func InternalError() StreamManError {
