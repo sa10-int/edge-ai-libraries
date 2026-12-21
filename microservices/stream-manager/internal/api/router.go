@@ -16,7 +16,7 @@ import (
 
 // NewRouter builds the HTTP engine with the API mounted under /v1. version,
 // buildNumber, and buildDate are reported by the Service status API.
-func NewRouter(buffers stream.Bufferer, recordings *record.Service, retrievals retrieve.Retriever, version, buildNumber, buildDate string) *gin.Engine {
+func NewRouter(buffers stream.Bufferer, recordings *record.Service, retriever retrieve.Retriever, version, buildNumber, buildDate string) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Logger(), common.Recovery(), common.BodyLimit())
 	v1 := router.Group("/v1")
@@ -42,13 +42,13 @@ func NewRouter(buffers stream.Bufferer, recordings *record.Service, retrievals r
 	recordRoutesWithID.GET("", recordHandler.Get)
 	recordRoutesWithID.DELETE("", recordHandler.Delete)
 
-	retriever := handler.RetrieveHandler{Retrievals: retrievals}
+	retrieveHandler := handler.RetrieveHandler{Retrievals: operation.Retrievals{Retriever: retriever}}
 	requireRecordingID := common.RequireID("recording-id", "recording_not_found", "recording not found")
 	retrieveRoutesWithID := v1.Group("/retrieve/:recording-id", requireRecordingID)
 
-	retrieveRoutesWithID.GET("/frame", retriever.Frame)
-	retrieveRoutesWithID.GET("/clip", retriever.Clip)
-	v1.GET("/media/:recording-id/:file", requireRecordingID, retriever.Media)
+	retrieveRoutesWithID.GET("/frame", retrieveHandler.Frame)
+	retrieveRoutesWithID.GET("/clip", retrieveHandler.Clip)
+	v1.GET("/media/:recording-id/:file", requireRecordingID, retrieveHandler.Media)
 
 	router.GET("/docs/v1/*any", handler.ServeSwaggerUI)
 
