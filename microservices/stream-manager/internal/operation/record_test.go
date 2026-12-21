@@ -19,7 +19,6 @@ func errorJSON(status int, code, detail string) string {
 	return fmt.Sprintf(`{"status":%d,"error_code":%q,"error_detail":%q}`, status, code, detail)
 }
 
-// assertErrorJSON checks that err is a StreamManError with the given JSON body.
 func assertErrorJSON(t *testing.T, err error, wantBody string) {
 	t.Helper()
 	var opErr StreamManError

@@ -134,7 +134,6 @@ func (s Streams) UpdateBuffer(ctx context.Context, id string, req StreamUpdateBu
 	return toStreamResponse(sb), nil
 }
 
-// fromStreamError maps a stream failure to its StreamManError.
 func fromStreamError(err error) error {
 	switch {
 	case errors.Is(err, stream.ErrStreamNotFound):
