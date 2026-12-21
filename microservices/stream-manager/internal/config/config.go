@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -35,6 +36,8 @@ type Config struct {
 	StorageDir           string // Override via config.json or SM_DATA_DIR if set.
 	ConcurrentRecorders  int
 	RecordingStorageSize int64 // Bytes allocated to recordings and derived media.
+	MCPEnabled           bool  // Serve the MCP endpoint. Override via config.json or SM_MCP_ENABLED.
+	MCPReadOnly          bool  // Register only read-only MCP tools. Override via config.json or SM_MCP_READ_ONLY.
 }
 
 // Load reads the configuration from config.json (or the file named by SM_CONFIG_FILE),
@@ -46,6 +49,7 @@ func Load() (Config, error) {
 		StorageDir:           DefaultStorageDir,
 		ConcurrentRecorders:  ConcurrentRecorders,
 		RecordingStorageSize: DefaultStorageSize,
+		MCPEnabled:           true,
 	}
 
 	// look for config file provided via env var
@@ -85,6 +89,13 @@ func Load() (Config, error) {
 		cfg.HTTPAddr = httpAddr
 	}
 
+	if err := overrideBool("SM_MCP_ENABLED", &cfg.MCPEnabled); err != nil {
+		return Config{}, err
+	}
+	if err := overrideBool("SM_MCP_READ_ONLY", &cfg.MCPReadOnly); err != nil {
+		return Config{}, err
+	}
+
 	if cfg.BufferLength < MinBufferLength || cfg.BufferLength > MaxBufferLength {
 		return Config{}, fmt.Errorf("buffer length can not be less than %v or greater than %v", MinBufferLength, MaxBufferLength)
 	}
@@ -102,6 +113,20 @@ func Load() (Config, error) {
 	cfg.BufferDir = DefaultBufferDir
 
 	return cfg, nil
+}
+
+// overrideBool sets dst from the environment variable name when it is not empty.
+func overrideBool(name string, dst *bool) error {
+	value := strings.TrimSpace(os.Getenv(name))
+	if value == "" {
+		return nil
+	}
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return fmt.Errorf("%s must be true or false, got %q", name, value)
+	}
+	*dst = parsed
+	return nil
 }
 
 func hasKey(data []byte, key string) bool {

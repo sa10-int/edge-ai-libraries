@@ -35,6 +35,8 @@ func TestLoadDefaults(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("SM_DATA_DIR", "")
+	t.Setenv("SM_MCP_ENABLED", "")
+	t.Setenv("SM_MCP_READ_ONLY", "")
 	// No config.json in this directory, so Load must fall back to defaults.
 	chdir(t, t.TempDir())
 
@@ -47,6 +49,7 @@ func TestLoadDefaults(t *testing.T) {
 		StorageDir:           filepath.Join(home, ".local/share/stream-manager"),
 		ConcurrentRecorders:  15,
 		RecordingStorageSize: int64(DefaultStorageSize),
+		MCPEnabled:           true,
 	}
 	if cfg != want {
 		t.Fatalf("defaults: got %+v, want %+v", cfg, want)
@@ -94,6 +97,8 @@ func TestLoadConfigFileEnvOverride(t *testing.T) {
 
 func TestLoadFromConfigFile(t *testing.T) {
 	t.Setenv("SM_DATA_DIR", "")
+	t.Setenv("SM_MCP_ENABLED", "")
+	t.Setenv("SM_MCP_READ_ONLY", "")
 	dir := t.TempDir()
 	chdir(t, dir)
 
@@ -102,7 +107,9 @@ func TestLoadFromConfigFile(t *testing.T) {
 		"BufferLength": 60,
 		"StorageDir": "/srv/sm-storage",
 		"ConcurrentRecorders": 4,
-		"RecordingStorageSize": 6000
+		"RecordingStorageSize": 6000,
+		"MCPEnabled": false,
+		"MCPReadOnly": true
 	}`
 	if err := os.WriteFile(filepath.Join(dir, DefaultConfigFile), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
@@ -115,6 +122,7 @@ func TestLoadFromConfigFile(t *testing.T) {
 	want := Config{
 		HTTPAddr: "127.0.0.1:9000", BufferLength: 60 * time.Second, BufferDir: DefaultBufferDir,
 		StorageDir: "/srv/sm-storage", ConcurrentRecorders: 4, RecordingStorageSize: 6000 << 30,
+		MCPEnabled: false, MCPReadOnly: true,
 	}
 	if cfg != want {
 		t.Fatalf("config file load: got %+v, want %+v", cfg, want)
@@ -299,6 +307,8 @@ func TestShippedConfigMatchesDefaults(t *testing.T) {
 	t.Setenv("SM_DATA_DIR", "")
 	t.Setenv("SM_HTTP_ADDR", "")
 	t.Setenv("SM_CONFIG_FILE", "")
+	t.Setenv("SM_MCP_ENABLED", "")
+	t.Setenv("SM_MCP_READ_ONLY", "")
 
 	shippedConfig, err := filepath.Abs(filepath.Join("..", "..", DefaultConfigFile))
 	if err != nil {
@@ -321,5 +331,59 @@ func TestShippedConfigMatchesDefaults(t *testing.T) {
 	defaults.HTTPAddr = shipped.HTTPAddr
 	if shipped != defaults {
 		t.Fatalf("shipped config.json: got %+v, want defaults %+v", shipped, defaults)
+	}
+}
+
+func TestLoadMCPSettings(t *testing.T) {
+	tests := []struct {
+		name                string
+		file                string
+		enabledEnv, readEnv string
+		wantEnabled         bool
+		wantReadOnly        bool
+		wantErr             bool
+	}{
+		{name: "defaults", wantEnabled: true},
+		{name: "file disables", file: `{"MCPEnabled": false}`},
+		{name: "file read only", file: `{"MCPReadOnly": true}`, wantEnabled: true, wantReadOnly: true},
+		{name: "env disables", enabledEnv: "false"},
+		{name: "env read only", readEnv: "true", wantEnabled: true, wantReadOnly: true},
+		{name: "env accepts 1 and 0", enabledEnv: "0", readEnv: "1", wantReadOnly: true},
+		{name: "env ignores spaces", readEnv: " true ", wantEnabled: true, wantReadOnly: true},
+		{name: "env overrides file", file: `{"MCPEnabled": false, "MCPReadOnly": true}`, enabledEnv: "true", readEnv: "false", wantEnabled: true},
+		{name: "invalid enabled env", enabledEnv: "yes please", wantErr: true},
+		{name: "invalid read only env", readEnv: "maybe", wantErr: true},
+		{name: "invalid file type", file: `{"MCPEnabled": "yes"}`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("SM_DATA_DIR", "")
+			t.Setenv("SM_CONFIG_FILE", "")
+			t.Setenv("SM_MCP_ENABLED", tt.enabledEnv)
+			t.Setenv("SM_MCP_READ_ONLY", tt.readEnv)
+			dir := t.TempDir()
+			chdir(t, dir)
+			if tt.file != "" {
+				if err := os.WriteFile(filepath.Join(dir, DefaultConfigFile), []byte(tt.file), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			cfg, err := Load()
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("expected an error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.MCPEnabled != tt.wantEnabled || cfg.MCPReadOnly != tt.wantReadOnly {
+				t.Fatalf("got enabled=%v read_only=%v, want enabled=%v read_only=%v",
+					cfg.MCPEnabled, cfg.MCPReadOnly, tt.wantEnabled, tt.wantReadOnly)
+			}
+		})
 	}
 }
