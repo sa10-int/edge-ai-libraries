@@ -85,8 +85,9 @@ All times are in RFC 3339 format, in UTC. An example is `2026-06-15T14:12:01Z`.
 
 > [!NOTE]
 > A new stream starts in the state `connecting`. When the camera is reachable, the state
-> changes to `buffering`. When the camera is not reachable, the state changes to `failed`.
-> Call `sm_get_stream` to read the state.
+> changes to `buffering`. This can take about 15 seconds, because Stream Manager waits for the
+> first time reference from the camera. When the camera is not reachable, the state changes
+> to `failed`. Call `sm_get_stream` to read the state.
 
 > [!NOTE]
 > `sm_delete_stream` fails with the error `active_dependency` while a recording uses the
